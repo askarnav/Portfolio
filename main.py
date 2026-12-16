@@ -6,10 +6,6 @@ app = Flask(__name__)
 def portfolio():
     return render_template("index.html")
 
-@app.route("/langs")
-def langs():
-    return render_template("languages.html")
-
 
 
 if __name__ == "__main__":
