@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>PyBugHelper — Package Documentation</title>
+    <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<div class="layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="logo-badge">PBH</span>
+            <div>
+                <h1>PyBugHelper</h1>
+                <p class="version">Python Utility Suite • v1.0</p>
+            </div>
+        </div>
+
+        <nav class="nav-menu">
+            <p class="nav-label">Introduction</p>
+            <a href="#overview">Overview</a>
+
+            <p class="nav-label">Package Modules</p>
+            <a href="#crypt">crypt.py</a>
+            <a href="#dataman">dataman.py</a>
+            <a href="#file-manager">file_manager.py</a>
+            <a href="#finance">finance.py</a>
+            <a href="#fractions">fractions.py</a>
+            <a href="#games">games.py</a>
+            <a href="#iteration">iteration.py</a>
+            <a href="#bug-logger">bug_logger.py</a>
+            <a href="#maths">maths.py</a>
+            <a href="#validate">validate.py</a>
+        </nav>
+    </aside>
+
+    <!-- Main Single-Page Content -->
+    <main class="content">
+        <header id="overview" class="hero">
+            <span class="hero-badge">Open Source Python Library</span>
+            <h2>PyBugHelper Documentation</h2>
+            <p>
+                A modular Python toolkit designed to streamline everyday development tasks—spanning
+                salted cryptography, SQLite ORM-style helpers, Tkinter password management, CLI banking,
+                fraction arithmetic, 2D Turtle arcade engines, profiling decorators, mathematics, and input validation.
+            </p>
+            <pre><code>pip install PyBugHelper</code></pre>
+        </header>
+
+        <!-- MODULE 1: crypt.py -->
+        <section id="crypt" class="module-section">
+            <div class="module-header">
+                <h3>crypt.py</h3>
+                <span class="badge">Security &amp; Hashing</span>
+            </div>
+            <p class="module-desc">
+                Imports <code>hashlib</code> and <code>secrets</code> to provide salted SHA-256 password hashing,
+                constant-time verification, and URL-safe token generation.
+            </p>
+
+            <div class="card">
+                <h4>class CryptoTool</h4>
+                <div class="method-item">
+                    <div class="sig">@staticmethod def hash_password(password)</div>
+                    <p>Generates a 16-byte hex salt via <code>secrets.token_hex(16)</code>, hashes <code>password +
+                        salt</code> using SHA-256, and returns <code>f"{salt}:{hashed}"</code>.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">@staticmethod def verify_password(password, stored_hash)</div>
+                    <p>Splits <code>stored_hash</code> at <code>":"</code> into salt and expected digest, recomputes
+                        SHA-256 on <code>password + salt</code>, and compares safely with <code>secrets.compare_digest(hashed,
+                            check_hash)</code>.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">@staticmethod def generate_token(length=32)</div>
+                    <p>Returns a cryptographically strong URL-safe string via <code>secrets.token_urlsafe(length)</code>.
+                    </p>
+                </div>
+
+                <h5>Usage Example</h5>
+                <pre><code>from PyBugHelper.crypt import CryptoTool
+
+hashed_pw = CryptoTool.hash_password("SecurePass99!")
+is_match = CryptoTool.verify_password("SecurePass99!", hashed_pw)
+api_token = CryptoTool.generate_token(32)</code></pre>
+            </div>
+        </section>
+
+        <!-- MODULE 2: dataman.py -->
+        <section id="dataman" class="module-section">
+            <div class="module-header">
+                <h3>dataman.py</h3>
+                <span class="badge">SQLite Wrapper</span>
+            </div>
+            <p class="module-desc">
+                Imports <code>sqlite3</code> and <code>logging</code>. Implements <code>SQLX</code>, a lightweight
+                wrapper managing SQLite connections, context managers, dictionary row conversion, and automatic
+                rollbacks.
+            </p>
+
+            <div class="card">
+                <h4>class SQLX(db_path)</h4>
+                <div class="method-item">
+                    <div class="sig">def __init__(self, db_path)</div>
+                    <p>Connects to <code>db_path</code>, sets <code>self.data.row_factory = sqlite3.Row</code> prior to
+                        cursor creation, and initializes <code>self.cursor</code>.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def __enter__(self) / def __exit__(self, exc_type, exc_val, exc_tb)</div>
+                    <p>Enables <code>with SQLX(...) as db:</code> blocks. Closes connections on exit and returns <code>False</code>
+                        so exceptions propagate normally.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def close(self)</div>
+                    <p>Closes <code>self.cursor</code> and <code>self.data</code>, logging any exceptions via <code>logging.error()</code>.
+                    </p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def create_table(self, table, schema)</div>
+                    <p>Executes <code>CREATE TABLE IF NOT EXISTS {table} ({schema})</code> and commits, rolling back and
+                        re-raising on error.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def _ensure_tuple(self, params)</div>
+                    <p>Converts lists, tuples, or single scalar arguments into query-safe tuples (returning
+                        <code>()</code> for <code>None</code> or empty values).</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def select_all(self, table, where_clause=None, where_params=())</div>
+                    <p>Queries all rows matching optional <code>where_clause</code> and returns <code>[dict(row) for row
+                        in self.cursor.fetchall()]</code>.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def select_one(self, table, where_clause=None, where_params=())</div>
+                    <p>Queries the primary matching row and returns <code>dict(row)</code> or <code>None</code>.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def insert(self, table, data_dict)</div>
+                    <p>Builds a parameterized <code>INSERT INTO {table}</code> query from <code>data_dict</code> keys
+                        and values with rollback protection.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def update(self, table, values, where_clause, where_params=())</div>
+                    <p>Updates columns in <code>values</code> for rows matching <code>where_clause</code> using
+                        parameterized bindings.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def remove(self, table, where_clause, where_params=())</div>
+                    <p>Deletes records from <code>table</code> matching <code>where_clause</code> using parameterized
+                        parameters.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def drop(self, table)</div>
+                    <p>Executes <code>DROP TABLE IF EXISTS {table}</code> and commits safely.</p>
+                </div>
+
+                <h5>Usage Example</h5>
+                <pre><code>from PyBugHelper.dataman import SQLX
+
+with SQLX("portfolio.db") as db:
+    db.create_table("projects", "id INTEGER PRIMARY KEY, title TEXT, stars INT")
+    db.insert("projects", {"title": "PyBugHelper", "stars": 42})
+    row = db.select_one("projects", "title = ?", "PyBugHelper")
+    db.update("projects", {"stars": 50}, "id = ?", row["id"])</code></pre>
+            </div>
+        </section>
+
+        <!-- MODULE 3: file_manager.py -->
+        <section id="file-manager" class="module-section">
+            <div class="module-header">
+                <h3>file_manager.py</h3>
+                <span class="badge">File I/O &amp; Tkinter GUI</span>
+            </div>
+            <p class="module-desc">
+                Imports <code>tkinter</code>, <code>messagebox</code>, <code>pyperclip</code>, <code>random</code>, and
+                <code>json</code>. Provides text file utilities, login verification, and a full desktop Password Manager
+                GUI.
+            </p>
+
+            <div class="card">
+                <h4>Top-Level Functions &amp; GUI Application</h4>
+                <div class="method-item">
+                    <div class="sig">def open_and_read(filepath)</div>
+                    <p>Opens <code>filepath</code> in read mode and returns the entire file contents as a string.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def writer(file, string)</div>
+                    <p>Opens <code>file</code> in write mode (<code>"w"</code>) and writes <code>string</code>.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def add(file, string)</div>
+                    <p>Opens <code>file</code> in append mode (<code>"a"</code>) and appends <code>string</code>.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def log_in(email, password, pass_in, email_in)</div>
+                    <p>Compares stored <code>email</code> and <code>password</code> against user inputs
+                        <code>email_in</code> and <code>pass_in</code>, returning <code>True</code> on match and <code>False</code>
+                        otherwise.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def manager()</div>
+                    <p>Launches the Tkinter Password Manager desktop window backed by <code>passwords.json</code>,
+                        encapsulating five nested action handlers:</p>
+                    <p>
+                        • <code>remove()</code>: Deletes a saved website entry from <code>passwords.json</code>.<br/>
+                        • <code>show_info()</code>: Displays the raw JSON contents in a dialog.<br/>
+                        • <code>search()</code>: Looks up a website in <code>passwords.json</code> and displays its
+                        email/username and password.<br/>
+                        • <code>generate_password()</code>: Generates a randomized password (8–10 letters, 2–4 numbers,
+                        2–4 symbols), inserts it into the UI field, and copies it to the clipboard via <code>pyperclip.copy()</code>.<br/>
+                        • <code>save()</code>: Validates non-empty fields, prompts for confirmation via <code>messagebox.askokcancel()</code>,
+                        and saves/updates credentials in <code>passwords.json</code>.
+                    </p>
+                </div>
+
+                <h5>Usage Example</h5>
+                <pre><code>from PyBugHelper.file_manager import writer, add, open_and_read, manager
+
+writer("notes.txt", "Initial line\n")
+add("notes.txt", "Appended line\n")
+print(open_and_read("notes.txt"))
+
+# Launch the GUI Password Manager
+manager()</code></pre>
+            </div>
+        </section>
+
+        <!-- MODULE 4: finance.py -->
+        <section id="finance" class="module-section">
+            <div class="module-header">
+                <h3>finance.py</h3>
+                <span class="badge">CLI Banking System</span>
+            </div>
+            <p class="module-desc">
+                Imports <code>sys</code> to run an interactive command-line Automatic ATM simulation with multi-user
+                accounts, PIN authentication, balance tracking, and transaction validation.
+            </p>
+
+            <div class="card">
+                <h4>class AutomaticATM()</h4>
+                <div class="method-item">
+                    <div class="sig">def __init__(self) / def __AutomaticATM__(self)</div>
+                    <p>Initializes <code>self.user_dict</code> with default user <code>'arnav'</code> (balance <code>100000</code>,
+                        PIN <code>'123456'</code>) and automatically invokes <code>self.run_atm()</code>.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def run_atm(self)</div>
+                    <p>Runs the main login loop prompting for a username (or <code>"exit"</code> to call <code>sys.exit()</code>),
+                        verifies the user's PIN, or prompts to create a new account.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def create_account(self)</div>
+                    <p>Prompts for a non-empty username and PIN, storing a new entry in <code>self.user_dict</code> with
+                        a starting balance of <code>0</code>.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def menu(self) / def clear_console(self)</div>
+                    <p>Displays the 5-option ATM menu, normalizes user input, and prints newline spacing via <code>clear_console()</code>.
+                    </p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def start_machine(self, username)</div>
+                    <p>Authenticated session loop routing menu selections (<code>1–5</code> or action keywords) to
+                        balance, withdrawal, deposit, PIN change, or logout.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def check_balance(self, username)</div>
+                    <p>Prints the authenticated user's current balance in <code>₹</code>.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def withdraw_money(self, username) / def deposit_money(self, username)</div>
+                    <p>Validates integer inputs, enforces positive amounts and sufficient funds on withdrawals, updates
+                        <code>self.user_dict[username]['balance']</code>, and handles <code>ValueError</code>.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def change_pin(self, username)</div>
+                    <p>Verifies the user's existing PIN before updating <code>self.user_dict[username]['pin']</code>.
+                    </p>
+                </div>
+
+                <h5>Usage Example</h5>
+                <pre><code>from PyBugHelper.finance import AutomaticATM
+
+# Starts the interactive CLI ATM immediately
+atm = AutomaticATM()</code></pre>
+            </div>
+        </section>
+
+        <!-- MODULE 5: fractions.py -->
+        <section id="fractions" class="module-section">
+            <div class="module-header">
+                <h3>fractions.py</h3>
+                <span class="badge">Rational Math Type</span>
+            </div>
+            <p class="module-desc">
+                Defines the <code>Fraction</code> class for rational numbers with zero-denominator validation,
+                classification helpers, decimal/percentage conversion, and rich Python dunder operators.
+            </p>
+
+            <div class="card">
+                <h4>class Fraction(num, den)</h4>
+                <div class="method-item">
+                    <div class="sig">def __init__(self, num, den)</div>
+                    <p>Stores <code>self.num</code> and <code>self.den</code>; raises <code>ValueError('denominator
+                        cannot be 0')</code> if <code>den == 0</code>.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def check_type(self)</div>
+                    <p>Returns <code>1</code> if <code>num == den</code>, <code>'unitary'</code> if <code>num ==
+                        1</code>, <code>'improper'</code> if <code>num &gt; den</code>, <code>'proper'</code> if <code>num
+                        &lt; den</code>, <code>'percentage'</code> if <code>den % 10 == 0</code>, else <code>None</code>.
+                    </p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">def convert_to_decimal(self) / def percent(self)</div>
+                    <p><code>convert_to_decimal()</code> returns <code>self.num / self.den</code>;
+                        <code>percent()</code> returns <code>self.num / self.den * 100</code>.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">Arithmetic Dunders: __add__, __sub__, __mul__, __truediv__, __mod__, __floordiv__,
+                        __pow__, __neg__, __pos__
+                    </div>
+                    <p>Supports <code>+</code>, <code>-</code>, <code>*</code>, and <code>/</code> (returning formatted
+                        <code>"{new_num}/{new_den}"</code> strings), alongside <code>%</code>, <code>//</code>,
+                        <code>**</code>, unary negation, and unary positive.</p>
+                </div>
+                <div class="method-item">
+                    <div class="sig">Comparison &amp; Conversion Dunders: __eq__, __ne__, __lt__, __le__, __gt__,
+                        __ge__, __int__, __float__, __bool__, __str__, __repr__, __hash__, _to_fraction
+                    </div>
+                    <p>Enables full equality/ordering comparisons (including integer coercion via
+                        <code>_to_fraction()</code>), hashing, truthiness (<code>num != 0</code>), and string
+                        formatting.</p>
+                </div>
+
+                <h5>Usage Example</h5>
+                <pre><code>from PyBugHelper.fractions import Fraction
+
+a = Fraction(1, 4)
+b = Fraction(3, 4)
+print(a + b)                  # "16/16"
+print(b.convert_to_decimal()) # 0.75
+print(b.percent())            # 75.0
+print(a.check_type())         # "unitary"</code></pre>
+            </div>
+        </section>
+        <!-- MODULE 6: games.py -->
+        <section id="games" class="module-section">
+          <div class="module-header">
+            <h3>games.py</h3>
+            <span class="badge">2D Arcade Helpers</span>
+          </div>
+          <p class="module-desc">
+            Imports <code>pygame</code>, <code>turtle</code> (<code>Turtle</code>, <code>Screen</code>), and <code>tkinter</code>. Provides reusable sprites, audio playback, window setup, and HUD scoreboard components for 2D arcade games.
+          </p>
+
+          <div class="card">
+            <h4>Functions &amp; Classes</h4>
+            <div class="method-item">
+              <div class="sig">def music_player(sound)</div>
+              <p>Initializes <code>pygame.mixer</code>, loads the audio file at <code>sound</code>, and plays it in an infinite loop via <code>pygame.mixer.music.play(-1)</code>.</p>
+            </div>
+            <div class="method-item">
+              <div class="sig">class Paddle(Turtle)</div>
+              <p>White rectangular paddle initialized at <code>position</code> (<code>stretch_wid=5, stretch_len=1</code>) with <code>go_up()</code> (±25 px Y), <code>go_down()</code>, <code>move_right()</code> (30 px at 0°), <code>move_left()</code> (30 px at 180°), and <code>image(path)</code>.</p>
+            </div>
+            <div class="method-item">
+              <div class="sig">class Ball(Turtle)</div>
+              <p>White circular ball sprite with velocity attributes (<code>x_move = 10</code>, <code>y_move = 10</code>, <code>move_speed = 10</code>) and methods <code>move()</code>, <code>bounce_y()</code>, <code>bounce_x()</code>, <code>reset_position()</code>, and <code>image(path)</code>.</p>
+            </div>
+            <div class="method-item">
+              <div class="sig">class Win(title="GameGuy", mode="mainloop")</div>
+              <p>Configures the Turtle <code>Screen</code> title and Tkinter window icon, then blocks using either <code>self.screen.mainloop()</code> or <code>self.screen.exitonclick()</code>.</p>
+            </div>
+            <div class="method-item">
+              <div class="sig">class Scoreboard(Turtle)</div>
+              <p>Hidden-turtle HUD placed at <code>position</code> with <code>font = ("Arial", 25, "bold")</code>, <code>lives = 3</code>, <code>score = 0</code>, <code>update_score(num)</code>, and <code>update_lives(to_do="down")</code>.</p>
+            </div>
+
+            <h5>Usage Example</h5>
+            <pre><code>from PyBugHelper.games import Paddle, Ball, Scoreboard, Win
+
+paddle = Paddle((350, 0))
+ball = Ball()
+hud = Scoreboard((0, 260))
+
+paddle.go_up()
+ball.move()
+hud.update_score(10)
+window = Win(title="Pong Arcade", mode="exitonclick")</code></pre>
+          </div>
+        </section>
+
+        <!-- MODULE 7: iteration.py -->
+        <section id="iteration" class="module-section">
+          <div class="module-header">
+            <h3>iteration.py</h3>
+            <span class="badge">Control Flow</span>
+          </div>
+          <p class="module-desc">
+            Provides manual iterator traversal without using a <code>for</code> loop construct.
+          </p>
+
+          <div class="card">
+            <h4>Iteration Helper</h4>
+            <div class="method-item">
+              <div class="sig">def loop_through(iterable, func)</div>
+              <p>Obtains an iterator via <code>iter(iterable)</code> and repeatedly executes <code>func(next(iterator))</code> inside a <code>while True</code> loop until <code>StopIteration</code> is caught.</p>
+            </div>
+
+            <h5>Usage Example</h5>
+            <pre><code>from PyBugHelper.iteration import loop_through
+
+loop_through(["alpha", "beta", "gamma"], lambda item: print(item.upper()))</code></pre>
+          </div>
+        </section>
+
+        <!-- MODULE 8: bug_logger.py -->
+        <section id="bug-logger" class="module-section">
+          <div class="module-header">
+            <h3>bug_logger.py</h3>
+            <span class="badge">Logging &amp; Profiling</span>
+          </div>
+          <p class="module-desc">
+            Imports <code>time</code>, <code>os</code> (aliased as <code>pyos</code>), and <code>datetime</code>. Provides timestamped log file writing and a function execution-time profiling decorator.
+          </p>
+
+          <div class="card">
+            <h4>class BugLogger(log_file="system.log")</h4>
+            <div class="method-item">
+              <div class="sig">def __init__(self, log_file="system.log") / def _write_log(self, level, message)</div>
+              <p>Sets the target log path and appends formatted entries as <code>[YYYY-MM-DD HH:MM:SS] [LEVEL] message</code>.</p>
+            </div>
+            <div class="method-item">
+              <div class="sig">def info(self, message) / def error(self, message)</div>
+              <p>Writes timestamped <code>INFO</code> and <code>ERROR</code> log lines to <code>self.log_file</code>.</p>
+            </div>
+            <div class="method-item">
+              <div class="sig">@staticmethod def time_this(func)</div>
+              <p>Decorator using <code>time.perf_counter()</code> to measure execution duration and print <code>Function '{func.__name__}' took {elapsed:.6f} seconds</code>.</p>
+            </div>
+
+            <h5>Usage Example</h5>
+            <pre><code>from PyBugHelper.bug_logger import BugLogger
+
+logger = BugLogger("app.log")
+logger.info("Application initialized")
+
+@BugLogger.time_this
+def compute():
+    return sum(i * i for i in range(10000))
+
+compute()</code></pre>
+          </div>
+        </section>
+
+        <!-- MODULE 9: maths.py -->
+        <section id="maths" class="module-section">
+          <div class="module-header">
+            <h3>maths.py</h3>
+            <span class="badge">Arithmetic, Number Theory &amp; Geometry</span>
+          </div>
+          <p class="module-desc">
+            Imports <code>math</code> and provides three mathematical utility classes: <code>Arithmetics</code>, <code>Computer</code>, and <code>RegularPolygon</code>.
+          </p>
+
+          <div class="card">
+            <h4>class Arithmetics()</h4>
+            <div class="method-item">
+              <div class="sig">self.calculations &amp; Operations</div>
+              <p>Maps symbols <code>"+"</code>, <code>"-"</code>, <code>"*"</code>, <code>"/"</code>, and <code>"r"</code> to <code>add(*numbers)</code>, <code>subtract(*numbers)</code>, <code>multiply(*numbers)</code>, <code>divide(number1, number2)</code>, and <code>round_off(x: float)</code>.</p>
+            </div>
+
+            <h4>class Computer()</h4>
+            <div class="method-item">
+              <div class="sig">factorial(n) / natural_sum(n) / get_table(n)</div>
+              <p>Computes <code>n!</code> iteratively (raising <code>TypeError</code> if <code>n &lt; 0</code>), sums integers from <code>0</code> to <code>n</code>, and prints the 1–10 multiplication table for <code>n</code>.</p>
+            </div>
+            <div class="method-item">
+              <div class="sig">check_prime(n) / get_factors(n) / get_prime_factors(n) / check_coprime(n1, n2)</div>
+              <p>Tests primality, returns all factors of <code>n</code>, filters prime factors, and evaluates coprimality via <code>math.gcd(n1, n2)</code>.</p>
+            </div>
+
+            <h4>class RegularPolygon(num_sides: int, side_length: float)</h4>
+            <div class="method-item">
+              <div class="sig">area() / perimeter() / circumradius() -&gt; float</div>
+              <p>Validates <code>num_sides &gt;= 3</code> and <code>side_length &gt; 0</code>, then calculates polygon area, perimeter, and circumradius (<code>side_length / (2 * sin(π / num_sides))</code>), with custom <code>__str__</code> and <code>__repr__</code>.</p>
+            </div>
+
+            <h5>Usage Example</h5>
+            <pre><code>from PyBugHelper.maths import Arithmetics, Computer, RegularPolygon
+
+calc = Arithmetics()
+print(calc.add(10, 20, 30))       # 60
+
+comp = Computer()
+print(comp.factorial(5))          # 120
+print(comp.get_prime_factors(28)) # [7]
+
+hex_poly = RegularPolygon(6, 5.0)
+print(round(hex_poly.area(), 2))  # 64.95</code></pre>
+          </div>
+        </section>
+
+        <!-- MODULE 10: validate.py -->
+        <section id="validate" class="module-section">
+          <div class="module-header">
+            <h3>validate.py</h3>
+            <span class="badge">Validation &amp; Decorators</span>
+          </div>
+          <p class="module-desc">
+            Imports <code>re</code> to provide static regex validators, string sanitization, and pre/post-condition contract decorators.
+          </p>
+
+          <div class="card">
+            <h4>class DataValidator</h4>
+            <div class="method-item">
+              <div class="sig">@staticmethod def is_valid_email(email)</div>
+              <p>Validates email format against <code>r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"</code> and returns a boolean.</p>
+            </div>
+            <div class="method-item">
+              <div class="sig">@staticmethod def is_strong_password(password)</div>
+              <p>Enforces length &ge; 8 plus at least one uppercase letter, lowercase letter, digit, and special character from <code>!@#$%^&amp;*()_+-=</code>.</p>
+            </div>
+            <div class="method-item">
+              <div class="sig">@staticmethod def sanitize_string(text)</div>
+              <p>Removes potentially unsafe characters matching <code>r"[&lt;&gt;&amp;\"'/]"</code> and strips surrounding whitespace.</p>
+            </div>
+
+            <h4>Decorator: @sanity_check</h4>
+            <div class="method-item">
+              <div class="sig">def sanity_check(pre=None, post=None, message="Sanity check failed")</div>
+              <p>Runs optional <code>pre(*args, **kwargs)</code> before function execution and <code>post(result)</code> after execution, raising descriptive <code>ValueError</code> exceptions on failure while preserving <code>__name__</code>, <code>__doc__</code>, <code>__qualname__</code>, <code>__module__</code>, and <code>__annotations__</code>.</p>
+            </div>
+
+            <h5>Usage Example</h5>
+            <pre><code>from PyBugHelper.validate import DataValidator, sanity_check
+
+print(DataValidator.is_valid_email("dev@example.com"))        # True
+print(DataValidator.is_strong_password("Str0ng!Pass"))        # True
+print(DataValidator.sanitize_string(" &lt;script&gt;hi&lt;/script&gt; ")) # "scripthiscript"
+
+@sanity_check(pre=lambda x: x &gt; 0, post=lambda r: r &gt; 0, message="Input must be positive")
+def double_positive(x):
+    return x * 2</code></pre>
+          </div>
+        </section>
+
+        <footer class="doc-footer">
+          <p>PyBugHelper Python Package Documentation &bull; Built for Portfolio Showcase</p>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>
